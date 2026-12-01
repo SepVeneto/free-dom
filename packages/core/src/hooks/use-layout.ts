@@ -260,12 +260,16 @@ export function useLayout(props: GridLayoutProps) {
 
   function calContainerHeight() {
     if (!props.autoHeight) return
-    const rows = _calBottom(layout.value)
+    const bottom = _calBottom(layout.value)
+    const paddingY = containerPadding.value?.[1] ?? margin.value[1]
+    if (!Number.isFinite(bottom) || bottom <= 0) return `${paddingY * 2}px`
+
+    const rows = Math.min(Math.ceil(bottom), maxRows.value)
 
     return `${
-      rows * props.rowHeight +
+      rows * rowHeight.value +
       margin.value[1] * (rows - 1) +
-      (containerPadding.value?.[1] ?? margin.value[1]) * 2
+      paddingY * 2
     }px`
   }
 

@@ -19,7 +19,7 @@
   "license": "ISC",
   "devDependencies": {
     "@element-plus/icons-vue": "^2.3.1",
-    "@sepveneto/eslint-config": "^0.9.1",
+    "@sepveneto/eslint-config": "^0.10.1",
     "@types/markdown-it": "^12.2.3",
     "@types/markdown-it-container": "^2.0.9",
     "@types/node": "^18.19.5",
@@ -27,7 +27,7 @@
     "@vue/test-utils": "^2.4.3",
     "@vueuse/core": "^10.7.1",
     "element-plus": "^2.4.4",
-    "eslint": "^8.56.0",
+    "eslint": "^10.16.0",
     "jsdom": "^22.1.0",
     "markdown-it": "^13.0.2",
     "markdown-it-container": "^3.0.0",
