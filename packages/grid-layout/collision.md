@@ -4,7 +4,7 @@ title: 元素碰撞
 
 # 元素碰撞
 
-与`react-grid-layout`不同，`grid-layout`默认的布局是没有碰撞效果的，需要通过`collision`开启。
+`collision`开启后，元素移动时会通过移动其他元素来处理碰撞。默认关闭时，布局不会自动重排；拖动到会与其他元素重叠的位置会被拒绝，缩放也会受已有元素限制。
 
 :::demo
 grid-layout/collision/base
