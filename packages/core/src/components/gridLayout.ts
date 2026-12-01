@@ -219,7 +219,7 @@ const GridLayout = defineComponent({
   render() {
     const mergedStyle = {
       ...(this.$attrs.style || {}),
-      height: this.layout.calContainerHeight(),
+      ...(this.autoHeight ? { height: this.layout.calContainerHeight() } : {}),
     }
     const classes = Array.isArray(this.$attrs.class) ? this.$attrs.class : [this.$attrs.class]
     const mergedClass = [
