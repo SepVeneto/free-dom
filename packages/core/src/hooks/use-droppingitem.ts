@@ -33,7 +33,7 @@ export function useDroppingItem(
         maxRows: props.maxRows,
         rowHeight: props.rowHeight,
         width: props.width,
-        containerPadding: props.containerPadding || props.margin,
+        containerPadding: props.containerPadding ?? props.margin,
       }
       const calPos = calcXY(params, layerX, layerY, props.droppingItem.w, props.droppingItem.h)
       layout.updateDroppingItem({
