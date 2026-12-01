@@ -1,14 +1,14 @@
 import type { ExtractPropTypes, PropType, VNode } from 'vue-demi'
-import { Fragment, computed, defineComponent, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs, watch } from 'vue-demi'
-import { GridItem } from './gridItem'
 import type { GridItemInfo } from './gridItem'
-import { gridLayoutContextKey } from './tokens'
-import { useLayout } from '../hooks'
 import type { ResizeDomCoreProps } from './resizeDomCore'
-import { createRender } from '../util'
+import { computed, defineComponent, Fragment, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs, watch } from 'vue-demi'
+import { useLayout } from '../hooks'
 import { useDroppingItem } from '../hooks/use-droppingitem'
+import { createRender } from '../util'
+import { GridItem } from './gridItem'
+import { gridLayoutContextKey } from './tokens'
 
-export type GridLayoutItem = {
+export interface GridLayoutItem {
   i: string | number
   x: number
   y: number
@@ -89,9 +89,9 @@ const GridLayout = defineComponent({
     const measuredWidth = ref(0)
     const isPositiveInteger = (value: number) => Number.isInteger(value) && value > 0
     const isValidSpacing = (value?: number[]) => value === undefined || (
-      Array.isArray(value) && value.length === 2 &&
-      Number.isFinite(value[0]) && value[0] >= 0 &&
-      Number.isFinite(value[1]) && value[1] >= 0
+      Array.isArray(value) && value.length === 2
+      && Number.isFinite(value[0]) && value[0] >= 0
+      && Number.isFinite(value[1]) && value[1] >= 0
     )
     const cols = computed(() => isPositiveInteger(props.cols) ? props.cols : 12)
     const maxRows = computed(() => (
@@ -132,16 +132,26 @@ const GridLayout = defineComponent({
     const droppingItem = useDroppingItem(layout, props)
 
     watch(() => [props.cols, props.maxRows, props.minW, props.minH, props.rowHeight, props.width, props.margin, props.containerPadding], () => {
-      if (!isPositiveInteger(props.cols)) console.warn('[grid-layout] cols must be a positive integer; using 12.')
-      if (props.maxRows !== Infinity && !isPositiveInteger(props.maxRows)) console.warn('[grid-layout] maxRows must be a positive integer or Infinity; using Infinity.')
-      if (!isPositiveInteger(props.minW)) console.warn('[grid-layout] minW must be a positive integer; using 1.')
-      if (!isPositiveInteger(props.minH)) console.warn('[grid-layout] minH must be a positive integer; using 1.')
-      if (isPositiveInteger(props.minW) && props.minW > cols.value) console.warn('[grid-layout] minW cannot exceed cols; clamping to cols.')
-      if (isPositiveInteger(props.minH) && props.minH > maxRows.value) console.warn('[grid-layout] minH cannot exceed maxRows; clamping to maxRows.')
-      if (!Number.isFinite(props.rowHeight) || props.rowHeight <= 0) console.warn('[grid-layout] rowHeight must be a positive finite number; using 150.')
-      if (props.width !== undefined && (!Number.isFinite(props.width) || props.width <= 0)) console.warn('[grid-layout] width must be a positive finite number; using the measured width.')
-      if (!isValidSpacing(props.margin)) console.warn('[grid-layout] margin must contain two finite non-negative numbers; using [10, 10].')
-      if (!isValidSpacing(props.containerPadding)) console.warn('[grid-layout] containerPadding must contain two finite non-negative numbers; using margin.')
+      if (!isPositiveInteger(props.cols))
+        console.warn('[grid-layout] cols must be a positive integer; using 12.')
+      if (props.maxRows !== Infinity && !isPositiveInteger(props.maxRows))
+        console.warn('[grid-layout] maxRows must be a positive integer or Infinity; using Infinity.')
+      if (!isPositiveInteger(props.minW))
+        console.warn('[grid-layout] minW must be a positive integer; using 1.')
+      if (!isPositiveInteger(props.minH))
+        console.warn('[grid-layout] minH must be a positive integer; using 1.')
+      if (isPositiveInteger(props.minW) && props.minW > cols.value)
+        console.warn('[grid-layout] minW cannot exceed cols; clamping to cols.')
+      if (isPositiveInteger(props.minH) && props.minH > maxRows.value)
+        console.warn('[grid-layout] minH cannot exceed maxRows; clamping to maxRows.')
+      if (!Number.isFinite(props.rowHeight) || props.rowHeight <= 0)
+        console.warn('[grid-layout] rowHeight must be a positive finite number; using 150.')
+      if (props.width !== undefined && (!Number.isFinite(props.width) || props.width <= 0))
+        console.warn('[grid-layout] width must be a positive finite number; using the measured width.')
+      if (!isValidSpacing(props.margin))
+        console.warn('[grid-layout] margin must contain two finite non-negative numbers; using [10, 10].')
+      if (!isValidSpacing(props.containerPadding))
+        console.warn('[grid-layout] containerPadding must contain two finite non-negative numbers; using margin.')
     }, { immediate: true, deep: true })
     const setContainerRef = (element: unknown) => {
       containerRef.value = element ? element as HTMLElement : undefined
@@ -150,7 +160,11 @@ const GridLayout = defineComponent({
     let resizeObserver: ResizeObserver | undefined
     onMounted(() => {
       const container = containerRef.value
-      if (!container || typeof ResizeObserver === 'undefined') return
+      if (!isSameLayout(props.modelValue, layout.getFull())) {
+        emit('update:modelValue', layout.getFull())
+      }
+      if (!container || typeof ResizeObserver === 'undefined')
+        return
 
       const updateWidth = () => {
         measuredWidth.value = container.getBoundingClientRect().width
@@ -161,15 +175,23 @@ const GridLayout = defineComponent({
     })
     onBeforeUnmount(() => resizeObserver?.disconnect())
 
+    watch(() => props.modelValue, () => {
+      const normalized = layout.getFull()
+      if (!isSameLayout(props.modelValue, normalized))
+        emit('update:modelValue', normalized)
+    }, { deep: true })
+
     provide(gridLayoutContextKey, layout)
 
     const activeDrag = ref<GridItemInfo | null>(null)
 
     function processItem(node: VNode, isDroppingItem = false) {
       const key = node.key
-      if (!key) return
+      if (!key)
+        return
       const config = layout.getItem(String(key))
-      if (!config) return
+      if (!config)
+        return
       const isDraggable = !config.static && !props.disabledDrag
       const isResizable = !config.static && !props.disabledResize
       const _props = {
@@ -191,7 +213,8 @@ const GridLayout = defineComponent({
           /** pass */
         },
         dragFn: (evt: any, data: any) => {
-          if (!config) return
+          if (!config)
+            return
           const placeholder = {
             x: config.x,
             y: config.y,
@@ -226,7 +249,8 @@ const GridLayout = defineComponent({
     }
 
     function placeholder() {
-      if (!activeDrag.value) return null
+      if (!activeDrag.value)
+        return null
       const { x, y, width, height } = activeDrag.value
       const _props = {
         x,
@@ -300,11 +324,11 @@ const GridLayout = defineComponent({
       ...(classes || []),
       'vv-grid-layout',
     ]
-    const defaultSlot =
-      typeof this.$slots.default === 'function'
+    const defaultSlot
+      = typeof this.$slots.default === 'function'
         ? this.$slots.default()
-        : this.$slots.default ||
-      []
+        : this.$slots.default
+          || []
     const slotList = flattenSlots(defaultSlot)
     return h('div', {
       ref: this.setContainerRef,
@@ -332,15 +356,32 @@ function noop() { /* pass */ }
 function flattenSlots(slots: VNode[]) {
   const slotList: VNode[] = []
 
-  slots.forEach(slot => {
+  slots.forEach((slot) => {
     if (slot.type === Fragment && Array.isArray(slot.children)) {
       slotList.push(...flattenSlots(slot.children as VNode[]))
-    } else {
+    }
+    else {
       slotList.push(slot)
     }
   })
 
   return slotList
+}
+
+function isSameLayout(a: GridLayoutConfig, b: GridLayoutConfig) {
+  return a.length === b.length && a.every((item, index) => {
+    const other = b[index]
+    const scale = item.scale
+    const otherScale = other.scale
+    const sameScale = item.scale === other.scale || (
+      Array.isArray(scale) && Array.isArray(otherScale)
+      && scale.length === otherScale.length
+      && scale.every((value, scaleIndex) => value === otherScale[scaleIndex])
+    )
+    return item.i === other.i && item.x === other.x && item.y === other.y
+      && item.w === other.w && item.h === other.h && item.static === other.static
+      && sameScale
+  })
 }
 
 export default GridLayout

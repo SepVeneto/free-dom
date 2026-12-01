@@ -1,26 +1,26 @@
-import { computed, ref, shallowRef, watch } from 'vue-demi'
-import type { GridLayoutConfig, GridLayoutItem, GridLayoutProps } from '../components/gridLayout'
-import type { GridItemProps } from '../components/gridItem'
 import type { CoreFnCallback } from '../components/freeDomCore'
+import type { GridItemProps } from '../components/gridItem'
+import type { GridLayoutConfig, GridLayoutItem, GridLayoutProps } from '../components/gridLayout'
 import type { ResizeFnCallback } from '../components/resizeDomCore'
+import { computed, ref, shallowRef, watch } from 'vue-demi'
 import { clamp, log } from '../util'
 
 export function useLayout(props: GridLayoutProps) {
-  const layout = shallowRef(props.modelValue)
-  watch(() => props.modelValue, () => {
-    layout.value = props.modelValue
-  }, { deep: true })
   const width = computed(() => props.width ?? 1200)
+  const margin = computed(() => props.margin)
+  const cols = computed(() => props.cols)
+  const containerPadding = computed(() => props.containerPadding)
   const cellWidth = computed(() => (
     (width.value - margin.value[0] * (cols.value - 1) - (containerPadding.value?.[0] ?? margin.value[0]) * 2)) / props.cols,
   )
-  const cols = computed(() => props.cols)
   const rowHeight = computed(() => props.rowHeight)
-  const margin = computed(() => props.margin)
   const maxRows = computed(() => props.maxRows)
-  const containerPadding = computed(() => props.containerPadding)
   const minW = computed(() => props.minW)
   const minH = computed(() => props.minH)
+  const layout = shallowRef(normalize(props.modelValue))
+  watch(() => props.modelValue, () => {
+    layout.value = normalize(props.modelValue)
+  }, { deep: true })
 
   function getItem(key: string | number | symbol) {
     return layout.value.find(item => String(item.i) === String(key))
@@ -40,8 +40,10 @@ export function useLayout(props: GridLayoutProps) {
     isUserAction?: boolean,
     preventCollision?: boolean,
   ) {
-    if (config.static) return layout
-    if (config.y === y && config.x === x) return layout
+    if (config.static)
+      return layout
+    if (config.y === y && config.x === x)
+      return layout
 
     log(
       `Moving element ${config.i} to [${String(x)},${String(y)}] from [${config.x},${config.y}]`,
@@ -50,8 +52,10 @@ export function useLayout(props: GridLayoutProps) {
     const oldX = config.x
     const oldY = config.y
 
-    if (typeof x === 'number') config.x = x
-    if (typeof y === 'number') config.y = y
+    if (typeof x === 'number')
+      config.x = x
+    if (typeof y === 'number')
+      config.y = y
     config.moved = true
 
     const sortable = _sortLayoutItems(layout)
@@ -69,11 +73,14 @@ export function useLayout(props: GridLayoutProps) {
       return layout
     }
 
-    collisions.forEach(collision => {
+    collisions.forEach((collision) => {
       log(
         `Resolving collision between ${config.i} at [${config.x},${config.y}] and ${collision.i} at [${collision.x},${collision.y}]`,
-        collision.moved, collision.i)
-      if (collision.moved) return
+        collision.moved,
+        collision.i,
+      )
+      if (collision.moved)
+        return
 
       if (collision.static) {
         layout = _moveElementAwayFromCollision(
@@ -82,7 +89,8 @@ export function useLayout(props: GridLayoutProps) {
           config,
           isUserAction,
         )
-      } else {
+      }
+      else {
         layout = _moveElementAwayFromCollision(
           layout,
           config,
@@ -157,14 +165,18 @@ export function useLayout(props: GridLayoutProps) {
         let leastX = Infinity
         let leastY = Infinity
         // 记录下离缩放位置最近的元素的坐标
-        collisions.forEach(collision => {
-          if (collision.x > item.x) leastX = Math.min(collision.x, leastX)
-          if (collision.y > item.y) leastY = Math.min(collision.y, leastY)
+        collisions.forEach((collision) => {
+          if (collision.x > item.x)
+            leastX = Math.min(collision.x, leastX)
+          if (collision.y > item.y)
+            leastY = Math.min(collision.y, leastY)
         })
         // 缩放元素的宽高 = 最近的碰撞元素的坐标 - 缩放元素的坐标
         // 即填满两坐标之间的区域
-        if (Number.isFinite(leastX)) item.w = leastX - item.x
-        if (Number.isFinite(leastY)) item.h = leastY - item.y
+        if (Number.isFinite(leastX))
+          item.w = leastX - item.x
+        if (Number.isFinite(leastY))
+          item.h = leastY - item.y
       }
     }
     if (!hasCollisions) {
@@ -180,38 +192,49 @@ export function useLayout(props: GridLayoutProps) {
     return layout.slice(0).sort((a, b) => {
       if (a.y > b.y || (a.y === b.y && a.x > b.x)) {
         return 1
-      } else if (a.y === b.y && a.x === b.x) {
+      }
+      else if (a.y === b.y && a.x === b.x) {
         return 0
-      } else {
+      }
+      else {
         return -1
       }
     })
   }
   function _collides(l1: GridLayoutConfig[number], l2: GridLayoutConfig[number]) {
-    if (l1.i === l2.i) return false
-    else if (l1.x + l1.w <= l2.x) return false
-    else if (l1.x >= l2.x + l2.w) return false
-    else if (l1.y + l1.h <= l2.y) return false
-    else if (l1.y >= l2.y + l2.h) return false
+    if (l1.i === l2.i)
+      return false
+    else if (l1.x + l1.w <= l2.x)
+      return false
+    else if (l1.x >= l2.x + l2.w)
+      return false
+    else if (l1.y + l1.h <= l2.y)
+      return false
+    else if (l1.y >= l2.y + l2.h)
+      return false
     else return true
   }
   // 第一个触发碰撞的网格
   function _getFirstCollision(layout: GridLayoutConfig, layoutItem: GridLayoutConfig[number]) {
     for (let i = 0; i < layout.length; ++i) {
-      if (_collides(layout[i], layoutItem)) return layout[i]
+      if (_collides(layout[i], layoutItem))
+        return layout[i]
     }
   }
 
   function normalize(layout: GridLayoutConfig) {
-    const compareWith: any[] = layout.filter(item => item.static)
+    const compareWith: GridLayoutConfig = layout
+      .filter(item => item.static)
+      .map(item => _correctItemBounds(JSON.parse(JSON.stringify(item))))
     const sorted = _sortLayoutItems(layout)
-    const _layout = new Array(layout.length)
+    const _layout: GridLayoutItem[] = Array.from({ length: layout.length })
 
     sorted.forEach((item, index) => {
-      let l = JSON.parse(JSON.stringify(item))
+      let l = _correctItemBounds(JSON.parse(JSON.stringify(item)))
 
       if (!l.static) {
         l = _normalizeItem(compareWith, l, sorted)
+        l = _correctItemBounds(l)
         compareWith.push(l)
       }
 
@@ -220,6 +243,24 @@ export function useLayout(props: GridLayoutProps) {
       l.moved = false
     })
     return _layout
+  }
+
+  function _correctItemBounds(item: GridLayoutItem) {
+    const w = clamp(
+      Number.isFinite(item.w) ? Math.round(item.w) : minW.value,
+      1,
+      cols.value,
+    )
+    const h = clamp(
+      Number.isFinite(item.h) ? Math.round(item.h) : minH.value,
+      1,
+      maxRows.value,
+    )
+    item.w = w
+    item.h = h
+    item.x = clamp(Number.isFinite(item.x) ? Math.round(item.x) : 0, 0, cols.value - w)
+    item.y = clamp(Number.isFinite(item.y) ? Math.round(item.y) : 0, 0, maxRows.value - h)
+    return item
   }
 
   function _normalizeItem(
@@ -240,9 +281,10 @@ export function useLayout(props: GridLayoutProps) {
     let collides
     // 存在即使被碰撞网格高度大于1个单位的情况
     // 因此即使下移一格，当前拖曳元素仍然可能处于碰撞状态
-    while (
-      (collides = _getFirstCollision(compareWith, l)) && props.collision
-    ) {
+    while (props.collision) {
+      collides = _getFirstCollision(compareWith, l)
+      if (!collides)
+        break
       resolveCompactionCollision(layout, l, collides.y + collides.h, 'y')
     }
 
@@ -251,25 +293,28 @@ export function useLayout(props: GridLayoutProps) {
   // 计算整个布局的高度，也就是在y轴上的位置
   function _calBottom(layout: GridLayoutConfig) {
     let max = 0
-    layout.forEach(l => {
+    layout.forEach((l) => {
       const val = l.y + l.h
-      if (val > max) max = val
+      if (val > max)
+        max = val
     })
     return max
   }
 
   function calContainerHeight() {
-    if (!props.autoHeight) return
+    if (!props.autoHeight)
+      return
     const bottom = _calBottom(layout.value)
     const paddingY = containerPadding.value?.[1] ?? margin.value[1]
-    if (!Number.isFinite(bottom) || bottom <= 0) return `${paddingY * 2}px`
+    if (!Number.isFinite(bottom) || bottom <= 0)
+      return `${paddingY * 2}px`
 
     const rows = Math.min(Math.ceil(bottom), maxRows.value)
 
     return `${
-      rows * rowHeight.value +
-      margin.value[1] * (rows - 1) +
-      paddingY * 2
+      rows * rowHeight.value
+      + margin.value[1] * (rows - 1)
+      + paddingY * 2
     }px`
   }
 
@@ -290,7 +335,8 @@ export function useLayout(props: GridLayoutProps) {
 
       // if (otherItem.i === item.i) continue
       // TODO: optimization
-      if (otherItem.y > item.y + item.h) break
+      if (otherItem.y > item.y + item.h)
+        break
 
       if (_collides(item, otherItem)) {
         resolveCompactionCollision(
@@ -337,35 +383,39 @@ export function useLayout(props: GridLayoutProps) {
 export function useLayoutItem(props: GridItemProps, layout: ReturnType<typeof useLayout>) {
   const { cellWidth, margin, rowHeight, cols, maxRows, containerPadding: cPadding } = layout
   const dragging = ref<{ x: number, y: number }>()
-  const resizing = ref<{ width: number, height: number}>()
+  const resizing = ref<{ width: number, height: number }>()
 
   const containerPadding = computed(() => cPadding.value ?? margin.value)
 
   const x = computed(() => {
     if (!dragging.value) {
       return Math.round(props.x * (cellWidth.value + margin.value[0]) + containerPadding.value[0])
-    } else {
+    }
+    else {
       return Math.round(dragging.value.x)
     }
   })
   const y = computed(() => {
     if (!dragging.value) {
       return Math.round(props.y * (rowHeight.value + margin.value[1]) + containerPadding.value[1])
-    } else {
+    }
+    else {
       return Math.round(dragging.value.y)
     }
   })
   const width = computed(() => {
     if (!resizing.value) {
       return Math.round(cellWidth.value * props.width + Math.max(0, props.width - 1) * margin.value[0])
-    } else {
+    }
+    else {
       return Math.round(resizing.value.width)
     }
   })
   const height = computed(() => {
     if (!resizing.value) {
       return Math.round(rowHeight.value * props.height + Math.max(0, props.height - 1) * margin.value[1])
-    } else {
+    }
+    else {
       return Math.round(resizing.value.height)
     }
   })
