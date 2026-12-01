@@ -82,13 +82,13 @@ export function useDroppingItem(
     if (!enabled)
       cancel()
   })
-  watch(() => props.modelValue, reset, { deep: true })
   onBeforeUnmount(cancel)
 
   return {
     onDropover,
     droppingNode,
     cancel,
+    reset,
     finish,
   }
 }

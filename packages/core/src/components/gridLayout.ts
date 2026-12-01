@@ -180,6 +180,8 @@ const GridLayout = defineComponent({
     const activeDrag = ref<GridItemInfo | null>(null)
 
     watch(() => props.modelValue, () => {
+      if (droppingItem.droppingNode.value)
+        droppingItem.reset()
       activeDrag.value = null
       const normalized = layout.getFull()
       if (!isSameLayout(props.modelValue, normalized))

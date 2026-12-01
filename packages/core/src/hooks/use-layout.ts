@@ -19,12 +19,21 @@ export function useLayout(props: GridLayoutProps) {
   const minH = computed(() => props.minH)
   const heightWidth = { x: 'w', y: 'h' } as const
   const layout = shallowRef(normalize(props.modelValue))
+  const layoutById = computed(() => {
+    const items = new Map<string, GridLayoutItem>()
+    layout.value.forEach((item) => {
+      const key = String(item.i)
+      if (!items.has(key))
+        items.set(key, item)
+    })
+    return items
+  })
   watch(() => props.modelValue, () => {
     layout.value = normalize(props.modelValue)
   }, { deep: true })
 
   function getItem(key: string | number | symbol) {
-    return layout.value.find(item => String(item.i) === String(key))
+    return layoutById.value.get(String(key))
   }
   function getFull() {
     return layout.value
@@ -150,8 +159,12 @@ export function useLayout(props: GridLayoutProps) {
   }
 
   function moveTo(item: GridLayoutConfig[number], x?: number, y?: number) {
+    const oldX = item.x
+    const oldY = item.y
     const isUserAction = true
     const _layout = _moveElement(layout.value, item, x, y, isUserAction, !props.collision)
+    if (item.x === oldX && item.y === oldY && !item.moved)
+      return layout.value
     layout.value = normalize(_layout)
     return layout.value
   }
@@ -227,6 +240,7 @@ export function useLayout(props: GridLayoutProps) {
   }
 
   function normalize(layout: GridLayoutConfig) {
+    const originalIndexes = new Map(layout.map((item, index) => [item, index]))
     const compareWith: GridLayoutConfig = layout
       .filter(item => item.static)
       .map(item => _correctItemBounds(JSON.parse(JSON.stringify(item))))
@@ -243,7 +257,7 @@ export function useLayout(props: GridLayoutProps) {
       }
 
       // 不直接push是为了还原layout的原始顺序
-      _layout[layout.indexOf(sorted[index])] = l
+      _layout[originalIndexes.get(sorted[index])!] = l
       l.moved = false
     })
     return _layout
