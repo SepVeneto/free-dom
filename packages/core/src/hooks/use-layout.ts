@@ -10,8 +10,9 @@ export function useLayout(props: GridLayoutProps) {
   watch(() => props.modelValue, () => {
     layout.value = props.modelValue
   }, { deep: true })
+  const width = computed(() => props.width ?? 1200)
   const cellWidth = computed(() => (
-    (props.width - margin.value[0] * (cols.value - 1) - (containerPadding.value?.[0] ?? margin.value[0]) * 2)) / props.cols,
+    (width.value - margin.value[0] * (cols.value - 1) - (containerPadding.value?.[0] ?? margin.value[0]) * 2)) / props.cols,
   )
   const cols = computed(() => props.cols)
   const rowHeight = computed(() => props.rowHeight)
@@ -308,6 +309,7 @@ export function useLayout(props: GridLayoutProps) {
   }
 
   return {
+    width,
     cellWidth,
     cols,
     rowHeight,

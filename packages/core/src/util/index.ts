@@ -48,7 +48,7 @@ export type PositionParams = {
   rowHeight: GridLayoutProps['rowHeight']
   maxRows: GridLayoutProps['maxRows']
   containerPadding: GridLayoutProps['containerPadding'] & GridLayoutProps['margin']
-  width: GridLayoutProps['width']
+  width: number
 }
 // xy坐标转换成gird的单位
 export function calcXY(

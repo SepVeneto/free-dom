@@ -1,5 +1,5 @@
 import type { ExtractPropTypes, PropType, VNode } from 'vue-demi'
-import { Fragment, defineComponent, h, provide, reactive, ref, toRefs } from 'vue-demi'
+import { Fragment, computed, defineComponent, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs } from 'vue-demi'
 import { GridItem } from './gridItem'
 import type { GridItemInfo } from './gridItem'
 import { gridLayoutContextKey } from './tokens'
@@ -62,7 +62,7 @@ const gridLayoutProps = {
   },
   width: {
     type: Number,
-    default: 1200,
+    default: undefined,
   },
   margin: {
     type: Array as PropType<number[]>,
@@ -85,8 +85,28 @@ const GridLayout = defineComponent({
   emits: ['update:modelValue', 'dropItem'],
 
   setup(props, { emit }) {
-    const layout = useLayout(reactive(toRefs(props)))
+    const containerRef = ref<HTMLElement>()
+    const measuredWidth = ref(0)
+    const width = computed(() => props.width ?? (measuredWidth.value || 1200))
+    const layout = useLayout(reactive({ ...toRefs(props), width }))
     const droppingItem = useDroppingItem(layout, props)
+    const setContainerRef = (element: unknown) => {
+      containerRef.value = element ? element as HTMLElement : undefined
+    }
+
+    let resizeObserver: ResizeObserver | undefined
+    onMounted(() => {
+      const container = containerRef.value
+      if (!container || typeof ResizeObserver === 'undefined') return
+
+      const updateWidth = () => {
+        measuredWidth.value = container.getBoundingClientRect().width
+      }
+      updateWidth()
+      resizeObserver = new ResizeObserver(updateWidth)
+      resizeObserver.observe(container)
+    })
+    onBeforeUnmount(() => resizeObserver?.disconnect())
 
     provide(gridLayoutContextKey, layout)
 
@@ -206,6 +226,7 @@ const GridLayout = defineComponent({
     }
 
     return {
+      setContainerRef,
       processItem,
       placeholder,
       onDrop,
@@ -233,6 +254,7 @@ const GridLayout = defineComponent({
       []
     const slotList = flattenSlots(defaultSlot)
     return h('div', {
+      ref: this.setContainerRef,
       class: mergedClass,
       style: mergedStyle,
       onDragover: this.droppable ? this.droppingItem.onDropover : noop,

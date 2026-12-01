@@ -100,6 +100,7 @@ title: '首页'
 | min-w | number | ❌ | 1 | - | 元素缩放的最小宽度
 | min-h | number | ❌ | 1 | - | 元素缩放的最小高度
 | row-height | number | ❌ | 150 | - | 栅格的行高
+| width | number | ❌ | 容器实测宽度 | - | 栅格容器宽度；未指定时自动测量并随容器变化更新
 | margin | number[] | ❌ | [10, 10] | - | 元素之间的间隔，[水平方向，垂直方向]
 | container-padding | number[] | ❌ | - | - | 布局的内边距，[水平方向，垂直方向]
 | disabled-drag | boolean | ❌ | false | - | 禁用元素拖曳
