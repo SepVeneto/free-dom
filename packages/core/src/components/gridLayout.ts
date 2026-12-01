@@ -175,19 +175,20 @@ const GridLayout = defineComponent({
     })
     onBeforeUnmount(() => resizeObserver?.disconnect())
 
+    provide(gridLayoutContextKey, layout)
+
+    const activeDrag = ref<GridItemInfo | null>(null)
+
     watch(() => props.modelValue, () => {
+      activeDrag.value = null
       const normalized = layout.getFull()
       if (!isSameLayout(props.modelValue, normalized))
         emit('update:modelValue', normalized)
     }, { deep: true })
 
-    provide(gridLayoutContextKey, layout)
-
-    const activeDrag = ref<GridItemInfo | null>(null)
-
-    function processItem(node: VNode, isDroppingItem = false) {
+    function processItem(node: VNode) {
       const key = node.key
-      if (!key)
+      if (key === null || key === undefined)
         return
       const config = layout.getItem(String(key))
       if (!config)
@@ -202,10 +203,10 @@ const GridLayout = defineComponent({
         isDraggable,
         isResizable,
         scale: config.scale,
-        droppingPosition: isDroppingItem ? droppingItem.position.value : undefined,
         dragEndFn: (evt: any, rect: any) => {
           const { x, y } = rect
-          const _layout = layout.moveTo(config, x, y)
+          const current = layout.getItem(config.i) || config
+          const _layout = layout.moveTo(current, x, y)
           emit('update:modelValue', _layout)
           activeDrag.value = null
         },
@@ -213,34 +214,33 @@ const GridLayout = defineComponent({
           /** pass */
         },
         dragFn: (evt: any, data: any) => {
-          if (!config)
-            return
-          const placeholder = {
-            x: config.x,
-            y: config.y,
-            width: config.w,
-            height: config.h,
+          const current = layout.getItem(config.i) || config
+          if (!activeDrag.value) {
+            activeDrag.value = {
+              x: current.x,
+              y: current.y,
+              width: current.w,
+              height: current.h,
+            }
           }
           const { x, y } = data
-          layout.moveTo(config, x, y)
-
-          activeDrag.value = placeholder
+          layout.moveTo(current, x, y)
         },
-        resizeFn: (evt: any, data: any) => {
-          const placeholder = {
-            x: config.x,
-            y: config.y,
-            width: config.w,
-            height: config.h,
+        resizeFn: (_evt: any, _data: any) => {
+          const current = layout.getItem(config.i) || config
+          if (!activeDrag.value) {
+            activeDrag.value = {
+              x: current.x,
+              y: current.y,
+              width: current.w,
+              height: current.h,
+            }
           }
-
-          activeDrag.value = placeholder
-          const { w, h } = data
-          layout.resizeTo(config, w, h)
         },
         resizeStopFn: (evt: any, data: any) => {
           const { w, h } = data
-          const _layout = layout.resizeTo(config, w, h)
+          const current = layout.getItem(config.i) || config
+          const _layout = layout.resizeTo(current, w, h)
           emit('update:modelValue', _layout)
           activeDrag.value = null
         },
@@ -263,44 +263,37 @@ const GridLayout = defineComponent({
         class: 'vv-grid-layout--placeholder',
       }, _props)()
     }
-    function removeDroppingPlaceholder() {
-      const _layout = layout.getFull()
-      const newLayout = layout.normalize(_layout.filter(l => l.i !== props.droppingItem.i))
-      layout.setFull(newLayout)
-    }
-    let dragEnterCount = 0
     function onDrop(evt: DragEvent) {
       evt.stopPropagation()
       evt.preventDefault()
 
-      const item = layout.getItem(props.droppingItem.i)
-
-      removeDroppingPlaceholder()
-
-      droppingItem.droppingNode.value = null
-      droppingItem.position.value = null
+      const item = droppingItem.finish()
       activeDrag.value = null
-
-      dragEnterCount = 0
-
+      if (!item)
+        return
+      const currentLayout = layout.getFull()
+      if (!isSameLayout(props.modelValue, currentLayout))
+        emit('update:modelValue', currentLayout)
       emit('dropItem', item)
     }
     function onDragLeave(evt: DragEvent) {
       evt.stopPropagation()
       evt.preventDefault()
-
-      --dragEnterCount
-
-      if (dragEnterCount === 0) {
-        removeDroppingPlaceholder()
-      }
+      const container = evt.currentTarget as HTMLElement
+      if (evt.relatedTarget && container.contains(evt.relatedTarget as Node))
+        return
+      droppingItem.cancel()
+      activeDrag.value = null
     }
     function onDragEnter(evt: DragEvent) {
       evt.stopPropagation()
       evt.preventDefault()
-
-      ++dragEnterCount
     }
+
+    watch(() => props.droppable, (enabled) => {
+      if (!enabled)
+        activeDrag.value = null
+    })
 
     return {
       setContainerRef,
@@ -340,12 +333,9 @@ const GridLayout = defineComponent({
       onDragenter: this.droppable ? this.onDragEnter : noop,
     }, [
       slotList.map((slot) => {
-        if (slot.type === Fragment) {
-          this.processItem(slot)
-        }
         return this.processItem(slot)
       }),
-      this.droppable && this.droppingItem.droppingNode.value && this.processItem(this.droppingItem.droppingNode.value(), true),
+      this.droppable && this.droppingItem.droppingNode.value && this.processItem(this.droppingItem.droppingNode.value()),
       this.placeholder(),
     ])
   },

@@ -62,7 +62,7 @@ export function calcXY(
   const colWidth = calGridColsWidth(params)
 
   let x = Math.round((left - margin[0]) / (colWidth + margin[0]))
-  let y = Math.round((top - margin[1] / (rowHeight + margin[1])))
+  let y = Math.round((top - margin[1]) / (rowHeight + margin[1]))
   x = clamp(x, 0, cols - w)
   y = clamp(y, 0, maxRows - h)
 

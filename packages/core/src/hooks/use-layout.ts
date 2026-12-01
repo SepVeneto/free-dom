@@ -17,6 +17,7 @@ export function useLayout(props: GridLayoutProps) {
   const maxRows = computed(() => props.maxRows)
   const minW = computed(() => props.minW)
   const minH = computed(() => props.minH)
+  const heightWidth = { x: 'w', y: 'h' } as const
   const layout = shallowRef(normalize(props.modelValue))
   watch(() => props.modelValue, () => {
     layout.value = normalize(props.modelValue)
@@ -155,6 +156,9 @@ export function useLayout(props: GridLayoutProps) {
     return layout.value
   }
   function resizeTo(item: GridLayoutConfig[number], w: number, h: number) {
+    if (item.static)
+      return layout.value
+
     let hasCollisions = false
     if (!props.collision) {
       const collisions = layout.value.filter(l => _collides(l, { ...item, w, h }))
@@ -318,7 +322,6 @@ export function useLayout(props: GridLayoutProps) {
     }px`
   }
 
-  const heightWidth = { x: 'w', y: 'h' } as const
   function resolveCompactionCollision(
     layout: GridLayoutConfig,
     item: GridLayoutConfig[number],
@@ -352,10 +355,8 @@ export function useLayout(props: GridLayoutProps) {
   }
 
   function updateDroppingItem(droppingItem: any) {
-    layout.value = [
-      ...layout.value,
-      droppingItem,
-    ]
+    const withoutExisting = layout.value.filter(item => String(item.i) !== String(droppingItem.i))
+    layout.value = normalize([...withoutExisting, droppingItem])
   }
 
   return {
