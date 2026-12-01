@@ -11,7 +11,7 @@ export function useLayout(props: GridLayoutProps) {
     layout.value = props.modelValue
   }, { deep: true })
   const cellWidth = computed(() => (
-    (props.width - margin.value[0] * (cols.value - 1) - (containerPadding.value?.[0] || margin.value[0]) * 2)) / props.cols,
+    (props.width - margin.value[0] * (cols.value - 1) - (containerPadding.value?.[0] ?? margin.value[0]) * 2)) / props.cols,
   )
   const cols = computed(() => props.cols)
   const rowHeight = computed(() => props.rowHeight)
@@ -21,8 +21,8 @@ export function useLayout(props: GridLayoutProps) {
   const minW = computed(() => props.minW)
   const minH = computed(() => props.minH)
 
-  function getItem(key: string) {
-    return layout.value.find(item => item.i === key)
+  function getItem(key: string | number | symbol) {
+    return layout.value.find(item => String(item.i) === String(key))
   }
   function getFull() {
     return layout.value
@@ -264,7 +264,7 @@ export function useLayout(props: GridLayoutProps) {
     return `${
       rows * props.rowHeight +
       margin.value[1] * (rows - 1) +
-      (containerPadding.value?.[1] || margin.value[1]) * 2
+      (containerPadding.value?.[1] ?? margin.value[1]) * 2
     }px`
   }
 
@@ -333,7 +333,7 @@ export function useLayoutItem(props: GridItemProps, layout: ReturnType<typeof us
   const dragging = ref<{ x: number, y: number }>()
   const resizing = ref<{ width: number, height: number}>()
 
-  const containerPadding = computed(() => cPadding.value || margin.value)
+  const containerPadding = computed(() => cPadding.value ?? margin.value)
 
   const x = computed(() => {
     if (!dragging.value) {
