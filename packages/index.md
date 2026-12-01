@@ -107,6 +107,8 @@ title: '首页'
 | disabled-resize | boolean | ❌ | false | - | 禁用元素缩放
 | collision | boolean | ❌ | false | - | 启用元素碰撞
 
+`cols`、`min-w`、`min-h`、`max-rows` 必须为正整数（`max-rows` 也可为 `Infinity`），`row-height` 和 `width` 必须为正数；`margin` 和 `container-padding` 必须各包含两个非负数。传入无效值时会在控制台警告并使用安全默认值，`min-w` / `min-h` 超过列数或最大行数时会按边界截断。
+
 ### item属性
 | 名称 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
 | ---- | ---- | ---- | ----- | ----- | --- |

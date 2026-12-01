@@ -28,12 +28,12 @@ export function useDroppingItem(
       droppingNode.value = createRender('div', { key: props.droppingItem.i })
       position.value = _pos
       const params: PositionParams = {
-        cols: props.cols,
-        margin: props.margin,
-        maxRows: props.maxRows,
-        rowHeight: props.rowHeight,
+        cols: layout.cols.value,
+        margin: layout.margin.value,
+        maxRows: layout.maxRows.value,
+        rowHeight: layout.rowHeight.value,
         width: layout.width.value,
-        containerPadding: props.containerPadding ?? props.margin,
+        containerPadding: layout.containerPadding.value ?? layout.margin.value,
       }
       const calPos = calcXY(params, layerX, layerY, props.droppingItem.w, props.droppingItem.h)
       layout.updateDroppingItem({

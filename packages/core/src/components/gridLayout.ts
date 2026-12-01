@@ -1,5 +1,5 @@
 import type { ExtractPropTypes, PropType, VNode } from 'vue-demi'
-import { Fragment, computed, defineComponent, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs } from 'vue-demi'
+import { Fragment, computed, defineComponent, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs, watch } from 'vue-demi'
 import { GridItem } from './gridItem'
 import type { GridItemInfo } from './gridItem'
 import { gridLayoutContextKey } from './tokens'
@@ -87,9 +87,62 @@ const GridLayout = defineComponent({
   setup(props, { emit }) {
     const containerRef = ref<HTMLElement>()
     const measuredWidth = ref(0)
-    const width = computed(() => props.width ?? (measuredWidth.value || 1200))
-    const layout = useLayout(reactive({ ...toRefs(props), width }))
+    const isPositiveInteger = (value: number) => Number.isInteger(value) && value > 0
+    const isValidSpacing = (value?: number[]) => value === undefined || (
+      Array.isArray(value) && value.length === 2 &&
+      Number.isFinite(value[0]) && value[0] >= 0 &&
+      Number.isFinite(value[1]) && value[1] >= 0
+    )
+    const cols = computed(() => isPositiveInteger(props.cols) ? props.cols : 12)
+    const maxRows = computed(() => (
+      props.maxRows === Infinity || isPositiveInteger(props.maxRows) ? props.maxRows : Infinity
+    ))
+    const minW = computed(() => Math.min(
+      isPositiveInteger(props.minW) ? props.minW : 1,
+      cols.value,
+    ))
+    const minH = computed(() => Math.min(
+      isPositiveInteger(props.minH) ? props.minH : 1,
+      maxRows.value,
+    ))
+    const rowHeight = computed(() => (
+      Number.isFinite(props.rowHeight) && props.rowHeight > 0 ? props.rowHeight : 150
+    ))
+    const margin = computed(() => isValidSpacing(props.margin) ? props.margin : [10, 10])
+    const containerPadding = computed(() => isValidSpacing(props.containerPadding)
+      ? props.containerPadding
+      : undefined)
+    const width = computed(() => (
+      props.width === undefined || (Number.isFinite(props.width) && props.width > 0)
+        ? props.width ?? (measuredWidth.value || 1200)
+        : measuredWidth.value || 1200
+    ))
+    const layoutProps = reactive({
+      ...toRefs(props),
+      cols,
+      maxRows,
+      minW,
+      minH,
+      rowHeight,
+      margin,
+      containerPadding,
+      width,
+    })
+    const layout = useLayout(layoutProps)
     const droppingItem = useDroppingItem(layout, props)
+
+    watch(() => [props.cols, props.maxRows, props.minW, props.minH, props.rowHeight, props.width, props.margin, props.containerPadding], () => {
+      if (!isPositiveInteger(props.cols)) console.warn('[grid-layout] cols must be a positive integer; using 12.')
+      if (props.maxRows !== Infinity && !isPositiveInteger(props.maxRows)) console.warn('[grid-layout] maxRows must be a positive integer or Infinity; using Infinity.')
+      if (!isPositiveInteger(props.minW)) console.warn('[grid-layout] minW must be a positive integer; using 1.')
+      if (!isPositiveInteger(props.minH)) console.warn('[grid-layout] minH must be a positive integer; using 1.')
+      if (isPositiveInteger(props.minW) && props.minW > cols.value) console.warn('[grid-layout] minW cannot exceed cols; clamping to cols.')
+      if (isPositiveInteger(props.minH) && props.minH > maxRows.value) console.warn('[grid-layout] minH cannot exceed maxRows; clamping to maxRows.')
+      if (!Number.isFinite(props.rowHeight) || props.rowHeight <= 0) console.warn('[grid-layout] rowHeight must be a positive finite number; using 150.')
+      if (props.width !== undefined && (!Number.isFinite(props.width) || props.width <= 0)) console.warn('[grid-layout] width must be a positive finite number; using the measured width.')
+      if (!isValidSpacing(props.margin)) console.warn('[grid-layout] margin must contain two finite non-negative numbers; using [10, 10].')
+      if (!isValidSpacing(props.containerPadding)) console.warn('[grid-layout] containerPadding must contain two finite non-negative numbers; using margin.')
+    }, { immediate: true, deep: true })
     const setContainerRef = (element: unknown) => {
       containerRef.value = element ? element as HTMLElement : undefined
     }
