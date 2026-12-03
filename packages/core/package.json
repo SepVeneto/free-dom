@@ -6,7 +6,8 @@
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "css.d.ts"
   ],
   "exports": {
     ".": {
@@ -14,7 +15,10 @@
       "require": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-    "./css": "./dist/index.css"
+    "./css": {
+      "types": "./css.d.ts",
+      "default": "./dist/index.css"
+    }
   },
   "typesVersions": {
     "*": {

@@ -12,3 +12,5 @@ export const GridLayout = _GridLayout
 export const FreeDom = _FreeDom
 export const FreeDomCore = _FreeDomCore
 export const ResizeDomCore = _ResizeDomCore
+
+export * from './components/gridLayout'
