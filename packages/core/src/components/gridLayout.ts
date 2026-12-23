@@ -1,16 +1,12 @@
 import type { ExtractPropTypes, PropType, VNode } from 'vue-demi'
 import type { GridItemInfo } from './gridItem'
 import type { ResizeDomCoreProps } from './resizeDomCore'
-import * as VueDemi from 'vue-demi'
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs, watch } from 'vue-demi'
+import { computed, defineComponent, h, isVue3, onBeforeUnmount, onMounted, provide, reactive, ref, toRefs, watch } from 'vue-demi'
 import { useLayout } from '../hooks'
 import { useDroppingItem } from '../hooks/use-droppingitem'
 import { createRender } from '../util'
 import { GridItem } from './gridItem'
 import { gridLayoutContextKey } from './tokens'
-
-// Fragment is only exported by Vue 3; keep the Vue 2 bundle linkable.
-const Fragment = (VueDemi as typeof VueDemi & { Fragment?: symbol }).Fragment
 
 export interface GridLayoutItem {
   i: string | number
@@ -353,7 +349,7 @@ function flattenSlots(slots: VNode[]) {
   const slotList: VNode[] = []
 
   slots.forEach((slot) => {
-    if (Fragment && slot.type === Fragment && Array.isArray(slot.children)) {
+    if (isVue3 && typeof slot.type === 'symbol' && Array.isArray(slot.children)) {
       slotList.push(...flattenSlots(slot.children as VNode[]))
     }
     else {
