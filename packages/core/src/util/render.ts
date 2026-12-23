@@ -1,6 +1,8 @@
-import { merge } from 'lodash-unified'
 import type { Component, VNode, VNodeArrayChildren } from 'vue-demi'
-import { h, isVue2 } from 'vue-demi'
+import { merge } from 'lodash-unified'
+import { h, isVue2, version } from 'vue-demi'
+
+const isVue2Runtime = isVue2 || version.startsWith('2.')
 
 type RawChildren = string | number | boolean | VNode | VNodeArrayChildren | (() => any)
 type Slots = Record<string, any> | RawChildren
@@ -25,9 +27,10 @@ export function createRender(
   props: Record<string, any> = {},
   listeners: Record<string, (...args: any[]) => void> = {},
 ) {
-  if (!comp) return () => (null)
+  if (!comp)
+    return () => (null)
   const _listeners = normalizeListeners(listeners)
-  const options = isVue2
+  const options = isVue2Runtime
     ? {
         ...normalizeAttrs(attrs),
         props,
@@ -38,26 +41,29 @@ export function createRender(
         ...props,
         ..._listeners,
       }
-  if (isVue2 && typeof comp === 'object' && !('render' in comp)) {
+  if (isVue2Runtime && typeof comp === 'object' && !('render' in comp)) {
     // @ts-expect-error: in vue2 cannot extend vnode by recreate
     merge(comp.data, options)
     return comp
   }
   return (slots: Slots) => {
-    if (isVue2) {
+    if (isVue2Runtime) {
       if (Object.prototype.toString.call(slots) === '[object Object]') {
         let children = []
         // @ts-expect-error: ignore
         if ('default' in slots) {
           children = slots.default()
-        } else {
+        }
+        else {
           children = [slots]
         }
         return h(comp, options, children)
-      } else {
+      }
+      else {
         return h(comp, options, Array.isArray(slots) ? slots : [slots])
       }
-    } else {
+    }
+    else {
       return h(comp, options, slots)
     }
   }
@@ -72,21 +78,22 @@ function normalizeListeners(listeners: Listeners) {
   let needOn = false
   let needNativeOn = false
   Object.entries(listeners).forEach(([key, fn]) => {
-    if (isVue2) {
+    if (isVue2Runtime) {
       const onName = key.match(ON_REGEXP)?.[1]
       if (onName) {
         needOn = true
-        const name = onName.replace(/\S/, (letter) => letter.toLowerCase())
+        const name = onName.replace(/\S/, letter => letter.toLowerCase())
         on[name] = fn
         return
       }
       const nativeName = key.match(NATIVE_ON_REGEXP)?.[1]
       if (nativeName) {
         needNativeOn = true
-        const name = nativeName.replace(/\S/, (letter) => letter.toLowerCase())
+        const name = nativeName.replace(/\S/, letter => letter.toLowerCase())
         nativeOn[name] = fn
       }
-    } else {
+    }
+    else {
       needOn = true
       const name = key.replace(NATIVE_ON_REGEXP, (_, $1) => `on${$1}`)
       on[name] = fn
@@ -94,9 +101,11 @@ function normalizeListeners(listeners: Listeners) {
   })
 
   const res: { on?: Listeners, nativeOn?: Listeners } = {}
-  if (needOn) res.on = on
-  if (needNativeOn) res.nativeOn = nativeOn
-  return isVue2 ? res : res.on
+  if (needOn)
+    res.on = on
+  if (needNativeOn)
+    res.nativeOn = nativeOn
+  return isVue2Runtime ? res : res.on
 }
 
 function normalizeAttrs(attrs: Record<string, any>) {
